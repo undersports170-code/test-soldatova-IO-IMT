@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тест: документооборот, архивное дело, формирование дел и НСА</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f2f4f8;
+    margin: 0;
+    padding: 20px;
+    color: #1f2937;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 24px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+  h1 { margin-top: 0; font-size: 26px; }
+  .warning {
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    line-height: 1.45;
+  }
+  .message {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-weight: bold;
+    display: none;
+  }
+  button {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 9px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #9ca3af; cursor: not-allowed; }
+  .q {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 14px;
+    margin: 12px 0;
+    background: #fafafa;
+  }
+  .qtext {
+    font-weight: bold;
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  label {
+    display: block;
+    margin: 7px 0;
+    line-height: 1.35;
+    cursor: pointer;
+  }
+  input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  .nav {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .progress {
+    font-weight: bold;
+    color: #374151;
+  }
+  .result {
+    display: none;
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    padding: 18px;
+    border-radius: 10px;
+    margin-top: 16px;
+    font-size: 18px;
+  }
+  .small { font-size: 13px; color: #6b7280; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Тест: документооборот, архивное дело, формирование дел и НСА (50 вопросов)</h1>
+
+  <div class="warning">
+    <b>Правила прохождения:</b> тест активен только во вкладке с тестом. При переключении вкладки или приложения, попытке закрытия либо перезагрузки страницы тест сбрасывается. Не выходите из полноэкранного режима и не переключайтесь в другие окна. После завершения показываются только результат и оценка, правильные ответы не выводятся.
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <div id="start">
+    <p>Нажмите кнопку, чтобы начать. Будет запрошен полноэкранный режим.</p>
+    <button onclick="startTest()">Начать тест</button>
+  </div>
+
+  <div id="quiz" style="display:none;"></div>
+
+  <div id="result" class="result"></div>
+</div>
+
+<script>
+const ABORT_KEY = "af_nsa_full_test_aborted";
+let testActive = false;
+let submitted = false;
+let currentQuestion = 0;
+
+const questions = [
+  {
+    id: 1, type: "single",
+    text: "Что такое документооборот согласно файлу?",
+    options: [
+      "Процесс движения документов в организации: от момента их создания или получения до завершения работы с ними (исполнения, отправки или сдачи в архив)",
+      "Только процесс хранения документов в архиве",
+      "Только регистрация входящей корреспонденции",
+      "Процесс уничтожения документов после истечения сроков"
+    ],
+    correct: 0
+  },
+  {
+    id: 2, type: "multi",
+    text: "Какие этапы включает документооборот?",
+    options: [
+      "Создание и оформление",
+      "Регистрация",
+      "Рассмотрение и наложение резолюции",
+      "Обработка",
+      "Передача и отправка",
+      "Контроль исполнения",
+      "Хранение и архивирование",
+      "Уничтожение до истечения установленных сроков"
+    ],
+    correct: [0, 1, 2, 3, 4, 5, 6]
+  },
+  {
+    id: 3, type: "single",
+    text: "Что происходит с документом на этапе регистрации?",
+    options: [
+      "Ему присваивают уникальный идентификатор (номер), фиксируют дату и другие ключевые данные",
+      "Его сразу уничтожают",
+      "Его передают в архив на постоянное хранение",
+      "Его переплетают в дело"
+    ],
+    correct: 0
+  },
+  {
+    id: 4, type: "multi",
+    text: "Какие виды документооборота выделяются по направлению движения?",
+    options: [
+      "Внутренний",
+      "Внешний",
+      "С госорганами",
+      "Архивный"
+    ],
+    correct: [0, 1, 2]
+  },
+  {
+    id: 5, type: "single",
+    text: "Что относится к внешнему документообороту?",
+    options: [
+      "Взаимодействие с контрагентами: клиентами, партнёрами, поставщиками (договоры, счета, накладные, акты)",
+      "Обмен приказами и служебными записками внутри компании",
+      "Сдача отчётности в ФНС и Социальный фонд",
+      "Хранение документов в архиве"
+    ],
+    correct: 0
+  },
+  {
+    id: 6, type: "multi",
+    text: "Какие виды документооборота выделяются по способу организации?",
+    options: [
+      "Бумажный",
+      "Электронный (ЭДО)",
+      "Смешанный",
+      "Устный"
+    ],
+    correct: [0, 1, 2]
+  },
+  {
+    id: 7, type: "single",
+    text: "Что часто придаёт юридическую силу электронным документам?",
+    options: [
+      "Электронная подпись",
+      "Печать организации",
+      "Резолюция руководителя",
+      "Номенклатура дел"
+    ],
+    correct: 0
+  },
+  {
+    id: 8, type: "multi",
+    text: "Какие сферы деятельности охватывает документооборот в метро?",
+    options: [
+      "Технологическая документация",
+      "Административно-хозяйственная деятельность",
+      "Работа с обращениями граждан",
+      "Взаимодействие с внешними организациями"
+    ],
+    correct: [0, 1, 2, 3]
+  },
+  {
+    id: 9, type: "single",
+    text: "Какие системы электронного документооборота названы в файле?",
+    options: [
+      "Docsvision или «Электронное Дело»",
+      "1С:Бухгалтерия",
+      "КАС ДУ",
+      "ERP-система"
+    ],
+    correct: 0
+  },
+  {
+    id: 10, type: "multi",
+    text: "Какие ключевые элементы современной системы документооборота названы в файле?",
+    options: [
+      "Системы электронного документооборота (СЭД)",
+      "Интеграция с другими ИТ-системами",
+      "Юридически значимый электронный документооборот (ЮЗЭДО)",
+      "Автоматизация рутинных операций",
+      "Полный отказ от бумажных документов"
+    ],
+    correct: [0, 1, 2, 3]
+  },
+  {
+    id: 11, type: "single",
+    text: "Что такое архивное дело?",
+    options: [
+      "Деятельность, связанная с документами, которые утратили оперативное значение для текущей работы, но сохранили историческую, юридическую или практическую ценность",
+      "Процесс движения документов в организации",
+      "Только уничтожение документов",
+      "Регистрация входящих документов"
+    ],
+    correct: 0
+  },
+  {
+    id: 12, type: "multi",
+    text: "Какие этапы включает архивное дело?",
+    options: [
+      "Экспертиза ценности",
+      "Комплектование",
+      "Учёт и систематизация",
+      "Обеспечение сохранности",
+      "Использование"
+    ],
+    correct: [0, 1, 2, 3, 4]
+  },
+  {
+    id: 13, type: "single",
+    text: "Что делают на этапе экспертизы ценности?",
+    options: [
+      "Оценивают документы, чтобы решить, какие из них войдут в Архивный фонд РФ и будут храниться постоянно, какие — временно, а какие можно уничтожить",
+      "Составляют внутреннюю опись",
+      "Подшивают дело",
+      "Нумеруют листы"
+    ],
+    correct: 0
+  },
+  {
+    id: 14, type: "single",
+    text: "Что оформляется при комплектовании архива?",
+    options: [
+      "Необходимые акты и описи",
+      "Лист-заверитель",
+      "Экспертиза ценности",
+      "Оцифровка документов"
+    ],
+    correct: 0
+  },
+  {
+    id: 15, type: "multi",
+    text: "Кому выдаются архивные документы при использовании?",
+    options: [
+      "Исследователям",
+      "Гражданам (например, для подтверждения трудового стажа или прав на наследство)",
+      "Организациям (для судебных разбирательств)",
+      "Только сотрудникам архива"
+    ],
+    correct: [0, 1, 2]
+  },
+  {
+    id: 16, type: "text",
+    text: "Назовите учётный документ, который составляется для быстрой навигации по содержанию дела.",
+    answers: ["внутренняя опись"]
+  },
+  {
+    id: 17, type: "multi",
+    text: "Когда внутренняя опись составляется обязательно?",
+    options: [
+      "Для дел постоянного срока хранения",
+      "Для дел, содержащих документы разных видов или несколько вопросов (например, личные дела, судебные дела)",
+      "Для всех дел временного хранения",
+      "Для всех дел без исключения"
+    ],
+    correct: [0, 1]
+  },
+  {
+    id: 18, type: "single",
+    text: "Где располагается внутренняя опись?",
+    options: [
+      "В начале дела, перед первым документом",
+      "В самом конце дела, после последнего документа",
+      "На обложке дела",
+      "В отдельной папке"
+    ],
+    correct: 0
+  },
+  {
+    id: 19, type: "multi",
+    text: "Что указывается в таблице внутренней описи?",
+    options: [
+      "Порядковый номер документа",
+      "Его индекс",
+      "Дата",
+      "Заголовок",
+      "Номера листов"
+    ],
+    correct: [0, 1, 2, 3, 4]
+  },
+  {
+    id: 20, type: "single",
+    text: "Что указывается в конце внутренней описи?",
+    options: [
+      "Общее количество включённых документов (цифрами и прописью)",
+      "Общее количество листов дела",
+      "Количество томов",
+      "Срок хранения"
+    ],
+    correct: 0
+  },
+  {
+    id: 21, type: "text",
+    text: "Назовите итоговый учётный документ, который фиксирует фактическое состояние дела.",
+    answers: ["лист-заверитель", "лист заверитель"]
+  },
+  {
+    id: 22, type: "single",
+    text: "В какой последовательности выполняется подшивка (переплёт) дела?",
+    options: [
+      "После нумерации листов и составления внутренней описи, но до составления листа-заверителя",
+      "До нумерации листов",
+      "После составления листа-заверителя",
+      "В начале дела, перед первым документом"
+    ],
+    correct: 0
+  },
+  {
+    id: 23, type: "text",
+    text: "Как называется группирование исполненных документов в дело в соответствии с номенклатурой дел и систематизация документов внутри дела?",
+    answers: ["формирование дел"]
+  },
+  {
+    id: 24, type: "single",
+    text: "С какого момента дело считается заведённым?",
+    options: [
+      "С момента включения в него первого исполненного документа",
+      "С момента регистрации организации",
+      "С момента утверждения номенклатуры дел",
+      "С момента передачи дела в архив"
+    ],
+    correct: 0
+  },
+  {
+    id: 25, type: "multi",
+    text: "Что обеспечивает формирование дел?",
+    options: [
+      "Правильное оформление документов",
+      "Систематизацию документов",
+      "Соблюдение установленных правил и требований",
+      "Эффективное управление документами"
+    ],
+    correct: [0, 1, 2, 3]
+  },
+  {
+    id: 26, type: "multi",
+    text: "Какие документы нельзя помещать в дело?",
+    options: [
+      "Документы, подлежащие возврату",
+      "Лишние экземпляры",
+      "Черновики",
+      "Особо ценные документы"
+    ],
+    correct: [0, 1, 2]
+  },
+  {
+    id: 27, type: "single",
+    text: "Какое исключение допускается из правила о недопустимости лишних документов?",
+    options: [
+      "Особо ценные документы",
+      "Копии документов",
+      "Черновики",
+      "Документы, подлежащие возврату"
+    ],
+    correct: 0
+  },
+  {
+    id: 28, type: "multi",
+    text: "Какие дела являются исключением из правила «документы группируются за один календарный год»?",
+    options: [
+      "Переходящие дела",
+      "Судебные дела",
+      "Личные дела",
+      "Приказы по основной деятельности"
+    ],
+    correct: [0, 1, 2]
+  },
+  {
+    id: 29, type: "single",
+    text: "В каком порядке располагаются документы внутри дела?",
+    options: [
+      "В хронологическом порядке: от ранних к более поздним",
+      "В алфавитном порядке",
+      "В обратном хронологическом порядке",
+      "По номеру документа"
+    ],
+    correct: 0
+  },
+  {
+    id: 30, type: "single",
+    text: "Как располагаются входящие и исходящие документы?",
+    options: [
+      "Входящие документы располагаются по датам поступления, исходящие — по датам направления или по алфавиту авторов и корреспондентов",
+      "Входящие — по алфавиту, исходящие — по датам",
+      "Все документы — по номеру",
+      "Все документы — по сроку хранения"
+    ],
+    correct: 0
+  },
+  {
+    id: 31, type: "single",
+    text: "Каков предельный объём дела?",
+    options: [
+      "Не более 250 листов при толщине не более 4 см",
+      "Не более 100 листов при толщине 2 см",
+      "Не более 500 листов при толщине 10 см",
+      "Объём не ограничен"
+    ],
+    correct: 0
+  },
+  {
+    id: 32, type: "single",
+    text: "Какова предельная толщина дела со сроками хранения до 10 лет?",
+    options: [
+      "Толщина не должна превышать 10 см",
+      "Толщина не должна превышать 4 см",
+      "Толщина не должна превышать 5 см",
+      "Толщина не должна превышать 2 см"
+    ],
+    correct: 0
+  },
+  {
+    id: 33, type: "single",
+    text: "Что делается при превышении предельного объёма дела?",
+    options: [
+      "Заводится второй том",
+      "Дело уничтожается",
+      "Документы передаются в другой архив",
+      "Ничего не делается"
+    ],
+    correct: 0
+  },
+  {
+    id: 34, type: "single",
+    text: "Как группируются приказы по основной деятельности?",
+    options: [
+      "Отдельно от приказов по личному составу и приказов по административно-хозяйственной деятельности",
+      "Вместе с приказами по личному составу",
+      "Вместе с приказами по административно-хозяйственной деятельности",
+      "Вместе с распоряжениями и указаниями"
+    ],
+    correct: 0
+  },
+  {
+    id: 35, type: "single",
+    text: "Как группируются лицевые счета по заработной плате работников?",
+    options: [
+      "В отдельные дела и располагаются в них по алфавиту фамилий, имён и отчеств",
+      "Вместе с личными делами",
+      "По датам рождения",
+      "По номеру отдела"
+    ],
+    correct: 0
+  },
+  {
+    id: 36, type: "single",
+    text: "Как формируются личные дела?",
+    options: [
+      "Отдельно на каждого работника; документы в личных делах располагаются в хронологическом порядке по мере поступления",
+      "В одно дело на всех работников",
+      "По алфавиту",
+      "Только за один календарный год"
+    ],
+    correct: 0
+  },
+  {
+    id: 37, type: "single",
+    text: "Куда помещается переписка, начавшаяся в предыдущем году?",
+    options: [
+      "В дело текущего года с указанием индекса дела за предыдущий год",
+      "В дело предыдущего года",
+      "Уничтожается",
+      "Формируется в отдельное дело навсегда"
+    ],
+    correct: 0
+  },
+  {
+    id: 38, type: "single",
+    text: "Допускается ли включать в одно дело разные виды распорядительных документов?",
+    options: [
+      "Не допускается; каждый вид формируется в самостоятельное дело со своей валовой нумерацией и регистрируется в самостоятельном журнале (книге)",
+      "Допускается включать все виды в одно дело",
+      "Допускается только приказы и распоряжения",
+      "Допускается по решению руководителя"
+    ],
+    correct: 0
+  },
+  {
+    id: 39, type: "multi",
+    text: "Что включает полное оформление дела?",
+    options: [
+      "Оформление обложки дела",
+      "Нумерацию листов в деле",
+      "Подшивку или переплёт дела",
+      "Составление и оформление архивных описей дел"
+    ],
+    correct: [0, 1, 2, 3]
+  },
+  {
+    id: 40, type: "multi",
+    text: "Какие документы относятся к учётно-справочным документам архивного дела?",
+    options: [
+      "Обложка архивного дела",
+      "Внутренняя описание",
+      "Лист-заверитель дела",
+      "Карта-заместитель дела",
+      "Лист использования документов"
+    ],
+    correct: [0, 1, 2, 3, 4]
+  },
+  {
+    id: 41, type: "single",
+    text: "Что такое научно-справочный аппарат (НСА)?",
+    options: [
+      "Комплекс взаимосвязанных справочников и автоматизированных информационно-поисковых систем о составе и содержании документов, создаваемый на единых научно-методических основаниях для поиска архивных документов и архивной информации",
+      "Только опись дел",
+      "Совокупность всех архивных документов без описаний",
+      "Только электронная база данных архива"
+    ],
+    correct: 0
+  },
+  {
+    id: 42, type: "multi",
+    text: "Какие три положения важно выделить в определении НСА?",
+    options: [
+      "НСА представляет собой не один справочник, а комплекс",
+      "Все элементы НСА создаются на единых научно-методических основаниях",
+      "Главное назначение НСА — поиск архивных документов и архивной информации, а не только их хранение",
+      "НСА нужен только для учёта количества дел"
+    ],
+    correct: [0, 1, 2]
+  },
+  {
+    id: 43, type: "multi",
+    text: "Что входит в НСА?",
+    options: [
+      "Описи",
+      "Каталоги",
+      "Указатели",
+      "Обзоры",
+      "Автоматизированные информационно-поисковые системы"
+    ],
+    correct: [0, 1, 2, 3, 4]
+  },
+  {
+    id: 44, type: "multi",
+    text: "Какие четыре типа архивных справочников выделяются по уровню поиска?",
+    options: [
+      "Межархивные",
+      "Внутриархивные",
+      "Межфондовые",
+      "Внутрифондовые"
+    ],
+    correct: [0, 1, 2, 3]
+  },
+  {
+    id: 45, type: "single",
+    text: "Какое соответствие уровней поиска и справочников верно?",
+    options: [
+      "Межархивные — «Росархив — архивы»; внутриархивные — «архив — фонд»; межфондовые — «фонд — дело»; внутрифондовые — «дело — документ»",
+      "Межархивные — «дело — документ»; внутриархивные — «фонд — дело»; межфондовые — «архив — фонд»; внутрифондовые — «Росархив — архивы»",
+      "Межархивные — «архив — фонд»; внутриархивные — «Росархив — архивы»; межфондовые — «дело — документ»; внутрифондовые — «фонд — дело»",
+      "Все уровни относятся только к электронным описям"
+    ],
+    correct: 0
+  },
+  {
+    id: 46, type: "single",
+    text: "Что относится к первичной и вторичной документной информации?",
+    options: [
+      "Первичная содержится непосредственно в архивных документах; вторичная — это информация об информации в описаниях, специальных шифрах и кодах",
+      "Первичная — только в описях, вторичная — в документах",
+      "Первичная и вторичная информация всегда совпадают",
+      "Вторичная информация содержится только в бумажных каталогах"
+    ],
+    correct: 0
+  },
+  {
+    id: 47, type: "multi",
+    text: "Выберите верные утверждения об обязательных и дополнительных справочниках НСА.",
+    options: [
+      "Опись — обязательный справочник",
+      "Каталог — обязательный справочник",
+      "Указатель — дополнительный справочник",
+      "Обзор — дополнительный справочник"
+    ],
+    correct: [0, 1, 2, 3]
+  },
+  {
+    id: 48, type: "single",
+    text: "Что является основой НСА?",
+    options: [
+      "Архивное описание документов",
+      "Только электронная опись",
+      "Только каталог",
+      "Только указатель"
+    ],
+    correct: 0
+  },
+  {
+    id: 49, type: "single",
+    text: "Какие две группы справочников выделяет горизонтальная функциональная структура НСА?",
+    options: [
+      "Учётные справочники и информационно-поисковые системы",
+      "Обязательные и дополнительные справочники",
+      "Межархивные и внутриархивные справочники",
+      "Традиционные и электронные описи"
+    ],
+    correct: 0
+  },
+  {
+    id: 50, type: "single",
+    text: "Какой вывод о НСА дан в заключении?",
+    options: [
+      "НСА — комплекс справочников и автоматизированных информационно-поисковых систем, который обеспечивает поиск, учёт и эффективное использование архивных документов; он строится по уровням от межархивного до внутрифондового и всё больше становится электронным",
+      "НСА нужен только для хранения бумажных описей",
+      "НСА ограничивается только каталогом и указателем",
+      "НСА применяется только в личных архивах"
+    ],
+    correct: 0
+  }
+];
+
+function normalize(s) {
+  return String(s)
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[.,;:!?«»"'()]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function startTest() {
+  localStorage.removeItem(ABORT_KEY);
+  document.getElementById("message").style.display = "none";
+  document.getElementById("start").style.display = "none";
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("result").style.display = "none";
+  submitted = false;
+  testActive = true;
+  currentQuestion = 0;
+  renderQuestions();
+  showQuestion(0);
+
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+}
+
+function renderQuestions() {
+  const quiz = document.getElementById("quiz");
+  quiz.innerHTML = "";
+
+  questions.forEach((q, i) => {
+    const block = document.createElement("div");
+    block.className = "q";
+    block.id = "qblock" + i;
+    block.style.display = "none";
+
+    const title = document.createElement("div");
+    title.className = "qtext";
+    title.innerHTML = "<b>" + (i + 1) + ".</b> " + q.text;
+    block.appendChild(title);
+
+    if (q.type === "single") {
+      q.options.forEach((opt, j) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "q" + i;
+        input.value = j;
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(" " + opt));
+        block.appendChild(label);
+      });
+    }
+
+    if (q.type === "multi") {
+      q.options.forEach((opt, j) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = "q" + i;
+        input.value = j;
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(" " + opt));
+        block.appendChild(label);
+      });
+    }
+
+    if (q.type === "text") {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.id = "q" + i;
+      input.placeholder = "Введите ответ";
+      block.appendChild(input);
+    }
+
+    quiz.appendChild(block);
+  });
+
+  const nav = document.createElement("div");
+  nav.className = "nav";
+  nav.innerHTML =
+    '<button id="backBtn" onclick="prevQuestion()">Назад</button>' +
+    '<span class="progress" id="progress"></span>' +
+    '<span>' +
+      '<button id="nextBtn" onclick="nextQuestion()">Далее</button>' +
+      '<button id="finishBtn" onclick="submitTest()" style="display:none;">Завершить тест</button>' +
+    '</span>';
+  quiz.appendChild(nav);
+}
+
+function showQuestion(idx) {
+  currentQuestion = idx;
+
+  questions.forEach((_, i) => {
+    const block = document.getElementById("qblock" + i);
+    if (block) block.style.display = (i === idx ? "block" : "none");
+  });
+
+  const backBtn = document.getElementById("backBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const finishBtn = document.getElementById("finishBtn");
+  const progress = document.getElementById("progress");
+
+  if (backBtn) backBtn.disabled = (idx === 0);
+  if (progress) progress.textContent = "Вопрос " + (idx + 1) + " из " + questions.length;
+
+  if (idx === questions.length - 1) {
+    if (nextBtn) nextBtn.style.display = "none";
+    if (finishBtn) finishBtn.style.display = "inline-block";
+  } else {
+    if (nextBtn) nextBtn.style.display = "inline-block";
+    if (finishBtn) finishBtn.style.display = "none";
+  }
+}
+
+function prevQuestion() {
+  if (currentQuestion > 0) showQuestion(currentQuestion - 1);
+}
+
+function nextQuestion() {
+  if (currentQuestion < questions.length - 1) showQuestion(currentQuestion + 1);
+}
+
+function getUserAnswer(i) {
+  const q = questions[i];
+
+  if (q.type === "single") {
+    const el = document.querySelector('input[name="q' + i + '"]:checked');
+    return el ? Number(el.value) : null;
+  }
+
+  if (q.type === "multi") {
+    return Array.from(document.querySelectorAll('input[name="q' + i + '"]:checked'))
+      .map(e => Number(e.value))
+      .sort((a, b) => a - b);
+  }
+
+  if (q.type === "text") {
+    return document.getElementById("q" + i).value;
+  }
+
+  return null;
+}
+
+function isCorrect(q, answer) {
+  if (q.type === "single") {
+    return answer === q.correct;
+  }
+
+  if (q.type === "multi") {
+    const correct = q.correct.slice().sort((a, b) => a - b);
+    return Array.isArray(answer) &&
+      answer.length === correct.length &&
+      answer.every((v, idx) => v === correct[idx]);
+  }
+
+  if (q.type === "text") {
+    const user = normalize(answer);
+    return q.answers.some(a => normalize(a) === user);
+  }
+
+  return false;
+}
+
+function submitTest() {
+  for (let i = 0; i < questions.length; i++) {
+    const ans = getUserAnswer(i);
+    const empty =
+      ans === null ||
+      ans === "" ||
+      (Array.isArray(ans) && ans.length === 0);
+
+    if (empty) {
+      alert("Ответьте на все вопросы. Не отвечен вопрос №" + (i + 1) + ".");
+      showQuestion(i);
+      return;
+    }
+  }
+
+  let score = 0;
+  questions.forEach((q, i) => {
+    if (isCorrect(q, getUserAnswer(i))) score++;
+  });
+
+  const percent = Math.round((score / questions.length) * 100);
+  let grade = "2";
+  if (percent >= 90) grade = "5";
+  else if (percent >= 75) grade = "4";
+  else if (percent >= 60) grade = "3";
+
+  submitted = true;
+  testActive = false;
+
+  document.getElementById("quiz").style.display = "none";
+  const result = document.getElementById("result");
+  result.style.display = "block";
+  result.innerHTML =
+    "<b>Тест завершён.</b><br>" +
+    "Правильных ответов: <b>" + score + "</b> из <b>" + questions.length + "</b><br>" +
+    "Процент: <b>" + percent + "%</b><br>" +
+    "Оценка: <b>" + grade + "</b><br><br>" +
+    "<span class='small'>Правильные ответы не показываются. Для повторной попытки обновите страницу.</span>";
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+function abortTest(message) {
+  if (!testActive || submitted) return;
+
+  testActive = false;
+  localStorage.setItem(ABORT_KEY, "1");
+
+  document.getElementById("quiz").innerHTML = "";
+  document.getElementById("quiz").style.display = "none";
+  document.getElementById("start").style.display = "block";
+  document.getElementById("result").style.display = "none";
+
+  const msg = document.getElementById("message");
+  msg.textContent = message;
+  msg.style.display = "block";
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (testActive && !submitted && document.hidden) {
+    abortTest("Тест сброшен: обнаружен выход из вкладки или переключение приложения. Начните заново.");
+  }
+});
+
+window.addEventListener("beforeunload", (e) => {
+  if (testActive && !submitted) {
+    localStorage.setItem(ABORT_KEY, "1");
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+["contextmenu", "copy", "cut", "paste", "selectstart"].forEach(ev => {
+  document.addEventListener(ev, (e) => {
+    if (testActive) e.preventDefault();
+  });
+});
+
+window.addEventListener("load", () => {
+  if (localStorage.getItem(ABORT_KEY) === "1") {
+    localStorage.removeItem(ABORT_KEY);
+    const msg = document.getElementById("message");
+    msg.textContent = "Предыдущая попытка была сброшена: обнаружен выход из вкладки, попытка закрытия или перезагрузка. Начните тест заново.";
+    msg.style.display = "block";
+  }
+});
+</script>
+</body>
+</html>
